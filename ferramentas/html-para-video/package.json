@@ -1,6 +1,6 @@
 {
   "name": "html-para-video",
-  "productName": "HTML para Vídeo",
+  "productName": "HTML para Video",
   "version": "1.0.0",
   "description": "Converte páginas HTML (arquivo ou endereço) em vídeo MP4, WebM, MOV ou GIF, quadro a quadro.",
   "author": "HTML para Vídeo",
@@ -32,7 +32,7 @@
   },
   "build": {
     "appId": "app.htmlparavideo",
-    "productName": "HTML para Vídeo",
+    "productName": "HTML para Video",
     "copyright": "HTML para Vídeo",
     "publish": null,
     "directories": {

@@ -75,7 +75,15 @@ jobs:
         run: |
           app=$(ls -d dist/mac*/*.app | head -1)
           exe=$(ls -d "$app"/Contents/MacOS/* | head -1)
-          H2V_AUTOTESTE="$RUNNER_TEMP/autoteste.mp4" "$exe"
+          codesign --verify --deep --strict --verbose=2 "$app" || true
+          if ! ELECTRON_ENABLE_LOGGING=1 H2V_AUTOTESTE="$RUNNER_TEMP/autoteste.mp4" "$exe"; then
+            echo "::group::Relatório de falha"
+            ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -5
+            f=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
+            [ -n "$f" ] && head -c 6000 "$f"
+            echo "::endgroup::"
+            exit 1
+          fi
           ls -la "$RUNNER_TEMP/autoteste.mp4"
 
       - name: Testar (Linux) — grava um vídeo
