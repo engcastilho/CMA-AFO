@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src file:">
+<title>HTML para Vídeo</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <header class="topo">
+    <img src="icone.png" alt="" class="logo">
+    <div>
+      <h1>HTML para Vídeo</h1>
+      <p>Transforme uma página da web em vídeo, quadro a quadro.</p>
+    </div>
+  </header>
+
+  <form id="formulario" novalidate>
+    <!-- 1. Página -->
+    <section class="bloco">
+      <h2><span class="num">1</span> Página</h2>
+      <div id="zona" class="zona" tabindex="0" role="button" aria-label="Escolher arquivo HTML">
+        <div class="zona-vazia">
+          <strong>Arraste um arquivo .html para cá</strong>
+          <span>ou <u>clique para escolher</u></span>
+        </div>
+        <div class="zona-cheia" hidden>
+          <span class="arquivo-icone">HTML</span>
+          <span id="nome-arquivo" class="nome-arquivo"></span>
+          <button type="button" id="limpar-arquivo" class="link" title="Remover">Trocar</button>
+        </div>
+      </div>
+      <label class="campo">
+        <span>ou endereço da internet</span>
+        <input type="text" id="endereco" placeholder="https://exemplo.com.br" spellcheck="false" autocomplete="off">
+      </label>
+    </section>
+
+    <!-- 2. Vídeo -->
+    <section class="bloco">
+      <h2><span class="num">2</span> Vídeo</h2>
+
+      <div class="rotulo">Tamanho</div>
+      <div class="chips" id="tamanhos" role="radiogroup">
+        <button type="button" class="chip" data-l="1920" data-a="1080">Full HD<small>1920×1080</small></button>
+        <button type="button" class="chip" data-l="1280" data-a="720">HD<small>1280×720</small></button>
+        <button type="button" class="chip" data-l="1080" data-a="1920">Vertical<small>Stories e Reels</small></button>
+        <button type="button" class="chip" data-l="1080" data-a="1080">Quadrado<small>1080×1080</small></button>
+        <button type="button" class="chip" data-l="custom">Outro<small>personalizado</small></button>
+      </div>
+      <div class="linha" id="tamanho-livre" hidden>
+        <label class="campo"><span>Largura (px)</span><input type="number" id="largura" min="16" max="7680" step="1"></label>
+        <label class="campo"><span>Altura (px)</span><input type="number" id="altura" min="16" max="7680" step="1"></label>
+      </div>
+
+      <div class="linha">
+        <label class="campo"><span>Duração (segundos)</span><input type="number" id="duracao" min="0.1" max="3600" step="0.5"></label>
+        <label class="campo"><span>Quadros por segundo</span>
+          <select id="fps">
+            <option value="24">24 (cinema)</option>
+            <option value="30">30 (padrão)</option>
+            <option value="60">60 (bem fluido)</option>
+            <option value="15">15 (GIF leve)</option>
+          </select>
+        </label>
+      </div>
+      <div class="linha">
+        <label class="campo"><span>Formato</span>
+          <select id="formato">
+            <option value="mp4">MP4 — funciona em todo lugar</option>
+            <option value="webm">WebM — para a web</option>
+            <option value="mov">MOV — para editores de vídeo</option>
+            <option value="gif">GIF animado</option>
+          </select>
+        </label>
+        <label class="campo"><span>Qualidade</span>
+          <select id="qualidade">
+            <option value="maxima">Máxima (arquivo maior)</option>
+            <option value="alta">Alta</option>
+            <option value="leve">Leve (arquivo menor)</option>
+          </select>
+        </label>
+      </div>
+
+      <details class="avancado" id="avancado">
+        <summary>Opções avançadas</summary>
+        <div class="linha">
+          <label class="campo"><span>Nitidez</span>
+            <select id="escala">
+              <option value="1">Normal (1×)</option>
+              <option value="1.5">Mais nítido (1,5×)</option>
+              <option value="2">Retina (2×, dobra o tamanho)</option>
+            </select>
+          </label>
+          <label class="campo"><span>Espera antes de gravar (s)</span><input type="number" id="espera" min="0" max="60" step="0.5"></label>
+        </div>
+        <label class="campo">
+          <span>Gravar só um elemento (seletor CSS, opcional)</span>
+          <input type="text" id="seletor" placeholder="#banner ou .cartao" spellcheck="false" autocomplete="off">
+        </label>
+        <div class="campo">
+          <span>Trilha de áudio (opcional)</span>
+          <div class="arquivo-linha">
+            <span id="nome-audio" class="caminho vazio">Sem áudio</span>
+            <button type="button" id="escolher-audio" class="botao secundario pequeno">Escolher…</button>
+            <button type="button" id="remover-audio" class="link" hidden>Remover</button>
+          </div>
+        </div>
+        <label class="marcar">
+          <input type="checkbox" id="transparente">
+          <span>Fundo transparente <small id="dica-transparente">(só WebM e MOV)</small></span>
+        </label>
+        <label class="marcar">
+          <input type="checkbox" id="tempo-real">
+          <span>Gravar em tempo real <small>(use só se a página não animar direito)</small></span>
+        </label>
+      </details>
+    </section>
+
+    <!-- 3. Salvar -->
+    <section class="bloco">
+      <h2><span class="num">3</span> Salvar em</h2>
+      <div class="arquivo-linha">
+        <span id="caminho-saida" class="caminho vazio">Escolha a página primeiro</span>
+        <button type="button" id="escolher-saida" class="botao secundario pequeno">Alterar…</button>
+      </div>
+    </section>
+
+    <div id="erro" class="erro" role="alert" hidden></div>
+
+    <div class="acoes">
+      <button type="submit" id="converter" class="botao principal">Converter em vídeo</button>
+    </div>
+  </form>
+
+  <!-- Progresso -->
+  <section id="painel-progresso" class="bloco painel" hidden>
+    <h2 id="fase">Gravando…</h2>
+    <div class="barra"><div id="barra" class="barra-cheia"></div></div>
+    <div class="progresso-info">
+      <span id="porcentagem">0%</span>
+      <span id="detalhe"></span>
+    </div>
+    <div class="acoes">
+      <button type="button" id="cancelar" class="botao secundario">Cancelar</button>
+    </div>
+  </section>
+
+  <!-- Resultado -->
+  <section id="painel-resultado" class="bloco painel" hidden>
+    <h2>Vídeo pronto!</h2>
+    <div class="previa"><video id="previa" controls loop muted playsinline></video><img id="previa-gif" alt="Prévia do GIF" hidden></div>
+    <p id="resumo" class="resumo"></p>
+    <ul id="avisos" class="avisos" hidden></ul>
+    <div class="acoes">
+      <button type="button" id="abrir" class="botao principal">Abrir vídeo</button>
+      <button type="button" id="mostrar" class="botao secundario">Mostrar na pasta</button>
+      <button type="button" id="outro" class="botao secundario">Converter outro</button>
+    </div>
+  </section>
+
+  <footer class="rodape">HTML para Vídeo <span id="versao"></span></footer>
+</main>
+<script src="interface.js"></script>
+</body>
+</html>

@@ -12,9 +12,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { parseArgs } = require('node:util');
 const { pathToFileURL } = require('node:url');
+const { validarFormato, iniciarFfmpeg } = require('./ffmpeg');
 
 const AJUDA = `
 Conversor de HTML em vídeo
@@ -94,13 +94,8 @@ function lerOpcoes() {
 
   const saida = path.resolve(v.saida);
   const formato = path.extname(saida).slice(1).toLowerCase();
-  if (!['mp4', 'webm', 'mov', 'gif'].includes(formato)) {
-    erro('a saída precisa terminar em .mp4, .webm, .mov ou .gif.');
-  }
-  if (v.transparente && !['webm', 'mov'].includes(formato)) {
-    erro('--transparente só funciona com .webm ou .mov (MP4 e GIF não guardam transparência).');
-  }
-  if (v.audio && formato === 'gif') erro('GIF não tem áudio.');
+  const problema = validarFormato({ formato, transparente: v.transparente, audio: v.audio });
+  if (problema) erro(problema);
   if (v.audio && !fs.existsSync(v.audio)) erro(`arquivo de áudio não encontrado: ${v.audio}`);
 
   const entrada = positionals[0];
@@ -129,81 +124,6 @@ function lerOpcoes() {
     espera: numero('espera', 0),
     tempoReal: v['tempo-real'],
   };
-}
-
-function caminhoFfmpeg() {
-  if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
-  try {
-    return require('ffmpeg-static'); // opcional: npm install ffmpeg-static
-  } catch {
-    return 'ffmpeg';
-  }
-}
-
-function argumentosFfmpeg(o) {
-  const args = ['-hide_banner', '-loglevel', 'error', '-y',
-    '-f', 'image2pipe', '-framerate', String(o.fps), '-i', '-'];
-  if (o.audio) args.push('-i', o.audio);
-
-  // Codificadores de vídeo exigem largura e altura pares.
-  const pares = 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
-
-  switch (o.formato) {
-    case 'mp4':
-      args.push('-vf', pares, '-c:v', 'libx264', '-preset', 'medium',
-        '-crf', String(o.qualidade ?? 18), '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
-      if (o.audio) args.push('-c:a', 'aac', '-b:a', '192k');
-      break;
-    case 'webm':
-      args.push('-vf', pares, '-c:v', 'libvpx-vp9', '-b:v', '0',
-        '-crf', String(o.qualidade ?? 30), '-row-mt', '1',
-        '-pix_fmt', o.transparente ? 'yuva420p' : 'yuv420p');
-      if (o.transparente) args.push('-auto-alt-ref', '0');
-      if (o.audio) args.push('-c:a', 'libopus', '-b:a', '160k');
-      break;
-    case 'mov':
-      if (o.transparente) {
-        args.push('-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le');
-      } else {
-        args.push('-vf', pares, '-c:v', 'libx264', '-crf', String(o.qualidade ?? 18), '-pix_fmt', 'yuv420p');
-      }
-      if (o.audio) args.push('-c:a', 'aac', '-b:a', '192k');
-      break;
-    case 'gif':
-      args.push('-filter_complex',
-        'split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a');
-      break;
-  }
-  if (o.audio) args.push('-map', '0:v', '-map', '1:a', '-shortest');
-  args.push(o.saida);
-  return args;
-}
-
-function iniciarFfmpeg(o) {
-  const ff = spawn(caminhoFfmpeg(), argumentosFfmpeg(o), { stdio: ['pipe', 'inherit', 'pipe'] });
-  let stderr = '';
-  ff.stderr.on('data', (d) => { stderr += d; });
-  const fim = new Promise((resolve, reject) => {
-    ff.on('error', (e) => {
-      if (e.code === 'ENOENT') {
-        reject(new Error('ffmpeg não encontrado. Instale o ffmpeg ou rode "npm install ffmpeg-static".'));
-      } else reject(e);
-    });
-    ff.on('close', (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`ffmpeg terminou com erro (código ${code}):\n${stderr}`));
-    });
-  });
-  // Evita que um EPIPE derrube o processo antes de mostrar o erro do ffmpeg.
-  ff.stdin.on('error', () => {});
-
-  const escrever = (buffer) => new Promise((resolve, reject) => {
-    if (ff.exitCode !== null) return reject(new Error(`ffmpeg parou antes da hora:\n${stderr}`));
-    if (ff.stdin.write(buffer)) resolve();
-    else ff.stdin.once('drain', resolve);
-  });
-  const fechar = async () => { ff.stdin.end(); await fim; };
-  return { escrever, fechar, fim };
 }
 
 function barra(atual, total, inicio) {

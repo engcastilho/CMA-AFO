@@ -1,0 +1,134 @@
+# Monta os instaladores do aplicativo "HTML para Vídeo" (ferramentas/html-para-video)
+# para Windows, Mac e Linux, testa cada um gravando um vídeo de verdade e
+# publica tudo numa versão (Release) do GitHub.
+
+name: Instaladores HTML para Vídeo
+
+on:
+  push:
+    paths:
+      - 'ferramentas/html-para-video/**'
+      - '.github/workflows/html-para-video.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: html-para-video-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  montar:
+    name: Montar (${{ matrix.nome }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: Windows
+            os: windows-latest
+            alvo: --win --x64
+          - nome: Mac
+            os: macos-latest
+            alvo: --mac --arm64
+          - nome: Linux
+            os: ubuntu-latest
+            alvo: --linux --x64
+    defaults:
+      run:
+        working-directory: ferramentas/html-para-video
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ferramentas/html-para-video/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Montar instalador
+        run: npx electron-builder ${{ matrix.alvo }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Testar (Windows) — instala e grava um vídeo
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $instalador = Get-ChildItem dist\*.exe | Select-Object -First 1
+          Start-Process -FilePath $instalador.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs\html-para-video" -Filter 'HTML para V*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'O instalador não criou o programa.' }
+          Write-Host "Instalado em $($exe.FullName)"
+          $env:H2V_AUTOTESTE = "$env:RUNNER_TEMP\autoteste.mp4"
+          $p = Start-Process -FilePath $exe.FullName -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $env:H2V_AUTOTESTE)) { throw "Autoteste falhou (código $($p.ExitCode))." }
+          Write-Host "Vídeo de teste: $((Get-Item $env:H2V_AUTOTESTE).Length) bytes"
+
+      - name: Testar (Mac) — grava um vídeo
+        if: runner.os == 'macOS'
+        run: |
+          app=$(ls -d dist/mac*/*.app | head -1)
+          exe=$(ls -d "$app"/Contents/MacOS/* | head -1)
+          H2V_AUTOTESTE="$RUNNER_TEMP/autoteste.mp4" "$exe"
+          ls -la "$RUNNER_TEMP/autoteste.mp4"
+
+      - name: Testar (Linux) — grava um vídeo
+        if: runner.os == 'Linux'
+        run: |
+          H2V_AUTOTESTE="$RUNNER_TEMP/autoteste.mp4" xvfb-run -a dist/linux-unpacked/html-para-video --no-sandbox
+          ls -la "$RUNNER_TEMP/autoteste.mp4"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-${{ matrix.nome }}
+          if-no-files-found: error
+          path: |
+            ferramentas/html-para-video/dist/*.exe
+            ferramentas/html-para-video/dist/*.dmg
+            ferramentas/html-para-video/dist/*.AppImage
+
+  publicar:
+    name: Publicar versão
+    needs: montar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ler versão
+        id: versao
+        run: echo "valor=$(node -p "require('./ferramentas/html-para-video/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: instaladores
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: html-para-video-v${{ steps.versao.outputs.valor }}
+          target_commitish: ${{ github.sha }}
+          name: HTML para Vídeo ${{ steps.versao.outputs.valor }}
+          overwrite_files: true
+          files: instaladores/*
+          body: |
+            Aplicativo que transforma páginas HTML em vídeo (MP4, WebM, MOV ou GIF).
+
+            **Baixe o arquivo do seu sistema** (em *Assets*, logo abaixo):
+
+            | Sistema | Arquivo |
+            |---|---|
+            | Windows 10/11 | `HTML-para-Video-Instalador-…-Windows.exe` |
+            | Mac (M1, M2, M3, M4…) | `HTML-para-Video-…-Mac.dmg` |
+            | Linux | `HTML-para-Video-…-Linux.AppImage` |
+
+            **Windows:** abra o instalador. Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo* (o app não tem assinatura digital paga).
+
+            **Mac:** abra o .dmg e arraste o app para *Aplicativos*. Na primeira vez, se o Mac bloquear, vá em *Ajustes do Sistema → Privacidade e Segurança* e clique em *Abrir Mesmo Assim*.
+
+            **Linux:** dê permissão de execução ao arquivo (`chmod +x`) e abra.

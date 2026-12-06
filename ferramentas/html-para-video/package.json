@@ -1,22 +1,107 @@
 {
   "name": "html-para-video",
+  "productName": "HTML para Vídeo",
   "version": "1.0.0",
   "description": "Converte páginas HTML (arquivo ou endereço) em vídeo MP4, WebM, MOV ou GIF, quadro a quadro.",
+  "author": "HTML para Vídeo",
+  "license": "MIT",
   "private": true,
+  "main": "app/main.js",
   "bin": {
     "html-para-video": "./html-para-video.js"
   },
   "scripts": {
+    "app": "electron .",
     "exemplo": "node html-para-video.js exemplo.html -o exemplo.mp4",
-    "instalar-navegador": "playwright install chromium"
+    "instalar-navegador": "playwright install chromium",
+    "instalador": "electron-builder",
+    "instalador:windows": "electron-builder --win --x64",
+    "instalador:mac": "electron-builder --mac",
+    "instalador:linux": "electron-builder --linux"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
+    "ffmpeg-static": "^5.3.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.0",
     "playwright": "^1.48.0"
   },
-  "optionalDependencies": {
-    "ffmpeg-static": "^5.2.0"
-  }
+  "build": {
+    "appId": "app.htmlparavideo",
+    "productName": "HTML para Vídeo",
+    "copyright": "HTML para Vídeo",
+    "publish": null,
+    "directories": {
+      "buildResources": "recursos",
+      "output": "dist"
+    },
+    "files": [
+      "app/**/*",
+      "ffmpeg.js",
+      "relogio-virtual.js",
+      "package.json",
+      "node_modules/ffmpeg-static/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**/*"
+    ],
+    "artifactName": "HTML-para-Video-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "recursos/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HTML para Vídeo",
+      "language": "1046",
+      "artifactName": "HTML-para-Video-Instalador-${version}-Windows.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.video",
+      "icon": "recursos/icon.png",
+      "identity": "-"
+    },
+    "dmg": {
+      "artifactName": "HTML-para-Video-${version}-Mac.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "AudioVideo",
+      "icon": "recursos/icon.png"
+    },
+    "appImage": {
+      "artifactName": "HTML-para-Video-${version}-Linux.${ext}"
+    }
+  },
+  "desktopName": "html-para-video.desktop"
 }
