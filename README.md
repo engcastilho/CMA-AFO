@@ -31,5 +31,6 @@ Ele lê os dados públicos do [SAPL da Câmara](https://sapl.altaflorestadoeste.
 | `sw.js` | Funcionamento offline |
 | `manifest.webmanifest` | Nome, ícone e modo "app" ao instalar |
 | `icons/` | Ícones do app |
+| `ferramentas/html-para-video/` | Conversor de páginas HTML em vídeo (MP4, WebM, MOV, GIF). Ferramenta à parte, roda no computador com Node.js; veja o README da pasta |
 
 App não oficial. Os dados são públicos e pertencem à Câmara Municipal de Alta Floresta D'Oeste.

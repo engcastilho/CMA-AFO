@@ -1,0 +1,22 @@
+{
+  "name": "html-para-video",
+  "version": "1.0.0",
+  "description": "Converte páginas HTML (arquivo ou endereço) em vídeo MP4, WebM, MOV ou GIF, quadro a quadro.",
+  "private": true,
+  "bin": {
+    "html-para-video": "./html-para-video.js"
+  },
+  "scripts": {
+    "exemplo": "node html-para-video.js exemplo.html -o exemplo.mp4",
+    "instalar-navegador": "playwright install chromium"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  },
+  "optionalDependencies": {
+    "ffmpeg-static": "^5.2.0"
+  }
+}

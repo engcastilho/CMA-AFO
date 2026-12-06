@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Exemplo para o conversor HTML → vídeo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100%; height: 100%; }
+  body {
+    background: #0b1f14;
+    color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .cartao {
+    position: relative;
+    text-align: center;
+    padding: 48px 64px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    animation: entrar 1.2s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  h1 {
+    font-size: 64px;
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, #2fae5a, #f5c400, #1f6fd1, #2fae5a);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: brilho 4s linear infinite;
+  }
+  p { margin-top: 12px; font-size: 24px; opacity: .8; }
+  .contador { margin-top: 24px; font-size: 40px; font-variant-numeric: tabular-nums; }
+  .selo {
+    margin-top: 24px;
+    display: inline-block;
+    padding: 8px 20px;
+    border-radius: 999px;
+    background: #f5c400;
+    color: #0b1f14;
+    font-weight: 700;
+    transform: scale(0);
+    transition: transform .6s cubic-bezier(.3, 1.6, .5, 1);
+  }
+  .selo.visivel { transform: scale(1); }
+  @keyframes entrar {
+    from { opacity: 0; transform: translateY(40px) scale(.95); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes brilho { to { background-position: 300% 0; } }
+</style>
+</head>
+<body>
+  <canvas id="fundo"></canvas>
+  <div class="cartao">
+    <h1>HTML → Vídeo</h1>
+    <p>Animações CSS, canvas, timers e transições</p>
+    <div class="contador" id="contador">0,0 s</div>
+    <div class="selo" id="selo">Pronto!</div>
+  </div>
+
+<script>
+  // Partículas em canvas, movidas com requestAnimationFrame.
+  const canvas = document.getElementById('fundo');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = innerWidth * dpr;
+  canvas.height = innerHeight * dpr;
+  ctx.scale(dpr, dpr);
+
+  const cores = ['#2fae5a', '#f5c400', '#1f6fd1', '#ffffff'];
+  let semente = 7;
+  const aleatorio = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+  const bolinhas = Array.from({ length: 60 }, () => ({
+    x: aleatorio() * innerWidth,
+    y: aleatorio() * innerHeight,
+    r: 2 + aleatorio() * 5,
+    vx: (aleatorio() - .5) * 80,
+    vy: (aleatorio() - .5) * 80,
+    cor: cores[Math.floor(aleatorio() * cores.length)],
+  }));
+
+  let anterior = performance.now();
+  function desenhar(t) {
+    const dt = (t - anterior) / 1000;
+    anterior = t;
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const b of bolinhas) {
+      b.x = (b.x + b.vx * dt + innerWidth) % innerWidth;
+      b.y = (b.y + b.vy * dt + innerHeight) % innerHeight;
+      ctx.globalAlpha = .6;
+      ctx.fillStyle = b.cor;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(desenhar);
+  }
+  requestAnimationFrame(desenhar);
+
+  // Contador com setInterval.
+  const inicio = Date.now();
+  const contador = document.getElementById('contador');
+  setInterval(() => {
+    contador.textContent = ((Date.now() - inicio) / 1000).toFixed(1).replace('.', ',') + ' s';
+  }, 100);
+
+  // Transição CSS disparada por setTimeout.
+  setTimeout(() => document.getElementById('selo').classList.add('visivel'), 2000);
+</script>
+</body>
+</html>
