@@ -40,9 +40,9 @@ jobs:
         working-directory: ferramentas/html-para-video
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -84,7 +84,7 @@ jobs:
           H2V_AUTOTESTE="$RUNNER_TEMP/autoteste.mp4" xvfb-run -a dist/linux-unpacked/html-para-video --no-sandbox
           ls -la "$RUNNER_TEMP/autoteste.mp4"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: instalador-${{ matrix.nome }}
           if-no-files-found: error
@@ -98,13 +98,13 @@ jobs:
     needs: montar
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Ler versão
         id: versao
         run: echo "valor=$(node -p "require('./ferramentas/html-para-video/package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: instaladores
           merge-multiple: true

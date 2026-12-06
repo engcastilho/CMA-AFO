@@ -82,7 +82,8 @@
       ],
       "category": "public.app-category.video",
       "icon": "recursos/icon.png",
-      "identity": "-"
+      "identity": "-",
+      "hardenedRuntime": false
     },
     "dmg": {
       "artifactName": "HTML-para-Video-${version}-Mac.${ext}"
