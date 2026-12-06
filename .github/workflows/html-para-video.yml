@@ -62,8 +62,11 @@ jobs:
         run: |
           $instalador = Get-ChildItem dist\*.exe | Select-Object -First 1
           Start-Process -FilePath $instalador.FullName -ArgumentList '/S' -Wait
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs\html-para-video" -Filter 'HTML para V*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $exe) { throw 'O instalador não criou o programa.' }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1 -Filter 'HTML para V*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) {
+            Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+            throw 'O instalador não criou o programa.'
+          }
           Write-Host "Instalado em $($exe.FullName)"
           $env:H2V_AUTOTESTE = "$env:RUNNER_TEMP\autoteste.mp4"
           $p = Start-Process -FilePath $exe.FullName -Wait -PassThru -NoNewWindow
